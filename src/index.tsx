@@ -1,6 +1,8 @@
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
+import { toSSG } from "hono/ssg";
+import fs from "node:fs/promises";
 import type { Child } from "hono/jsx";
 
 const history = [
@@ -155,6 +157,14 @@ const app = new Hono();
 app.get("/", (c) => c.html("<!DOCTYPE html>" + (<Page />)));
 app.use("/*", serveStatic({ root: "./public" }));
 
-const port = Number(process.env.PORT ?? 3000);
-serve({ fetch: app.fetch, port });
-console.log(`http://localhost:${port}`);
+if (process.argv[2] === "build") {
+  // 静的書き出し: HTML を生成し、public/ をそのまま dist/ にコピー
+  await fs.rm("dist", { recursive: true, force: true });
+  await toSSG(app, fs, { dir: "dist" });
+  await fs.cp("public", "dist", { recursive: true });
+  console.log("built → dist/");
+} else {
+  const port = Number(process.env.PORT ?? 3000);
+  serve({ fetch: app.fetch, port });
+  console.log(`http://localhost:${port}`);
+}

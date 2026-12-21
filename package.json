@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.tsx",
-    "start": "tsx src/index.tsx"
+    "start": "tsx src/index.tsx",
+    "build": "tsx src/index.tsx build"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.13",
