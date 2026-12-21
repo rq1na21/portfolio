@@ -1,0 +1,162 @@
+:root {
+  --text: #1c1c28;
+  --glass: rgb(255 255 255 / 0.28);
+  --edge: rgb(255 255 255 / 0.55);
+  --ease: cubic-bezier(0.2, 0.9, 0.25, 1.15);
+  color-scheme: light;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  min-height: 100dvh;
+  font-family: "Poppins", "Noto Sans JP", sans-serif;
+  color: var(--text);
+  background: #e9e6f7;
+  display: grid;
+  place-items: center;
+  padding: 72px 16px 140px;
+  overflow-x: hidden;
+}
+
+a { color: inherit; text-decoration: none; }
+a:hover { text-decoration: underline; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+
+/* ---------- 背景: ゆっくり漂うオーロラ ---------- */
+.aurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; filter: blur(70px) saturate(1.4); }
+.aurora i { position: absolute; width: 55vmax; aspect-ratio: 1; border-radius: 50%; opacity: 0.75; animation: drift 26s ease-in-out infinite alternate; }
+.aurora i:nth-child(1) { background: #7f8cff; top: -20vmax; left: -10vmax; }
+.aurora i:nth-child(2) { background: #ff8fc8; bottom: -25vmax; right: -15vmax; animation-duration: 32s; animation-delay: -8s; }
+.aurora i:nth-child(3) { background: #5fe0d4; top: 30%; left: 40%; width: 35vmax; animation-duration: 22s; animation-delay: -4s; }
+@keyframes drift {
+  to { transform: translate(12vmax, 8vmax) rotate(40deg) scale(1.15); }
+}
+/* 粒子ノイズでガラスを「すりガラス」っぽく */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.18;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- ガラス ---------- */
+.glass {
+  background:
+    radial-gradient(420px circle at var(--mx, 50%) var(--my, 30%), rgb(255 255 255 / 0.35), transparent 60%) fixed,
+    var(--glass);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border: 1px solid var(--edge);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    inset 0 -1px 0 rgb(255 255 255 / 0.15),
+    0 20px 50px -20px rgb(40 30 90 / 0.35);
+}
+
+/* ---------- メニューバー ---------- */
+.menubar {
+  position: fixed; top: 0; inset-inline: 0; height: 32px; z-index: 10;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0 18px; font-size: 13px; border-width: 0 0 1px;
+}
+.menubar strong { font-weight: 600; }
+
+/* ---------- プロフィール ---------- */
+.profile {
+  width: min(380px, 100%); padding: 40px 32px 36px; border-radius: 28px; text-align: center;
+  animation: rise 0.9s var(--ease) both;
+}
+.profile img { width: 160px; height: 160px; border-radius: 50%; object-fit: cover; border: 3px solid var(--edge); }
+.profile h1 { font-size: 30px; font-weight: 600; margin: 18px 0 10px; letter-spacing: 0.02em; }
+.links { display: grid; gap: 4px; font-size: 14px; opacity: 0.8; }
+/* ウィンドウを開いている間はプロフィールを奥に引っ込める */
+.profile { transition: opacity 0.4s, scale 0.4s var(--ease), filter 0.4s; }
+body:has(.window:popover-open) .profile { opacity: 0; scale: 0.94; filter: blur(6px); }
+@keyframes rise { from { opacity: 0; transform: translateY(24px) scale(0.97); } }
+
+/* ---------- Dock ---------- */
+.dock {
+  position: fixed; bottom: 18px; left: 50%; translate: -50% 0; z-index: 10;
+  display: flex; gap: 10px; padding: 10px; border-radius: 24px;
+}
+.dock-item {
+  width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center;
+  background: rgb(255 255 255 / 0.45); box-shadow: inset 0 1px 0 #fff;
+  position: relative; transition: transform 0.35s var(--ease);
+  transform-origin: bottom;
+}
+.dock-item:hover, .dock-item:focus-visible { transform: scale(1.25) translateY(-6px); }
+.dock-item span {
+  position: absolute; bottom: calc(100% + 10px); font-size: 12px; padding: 3px 10px;
+  border-radius: 8px; background: rgb(20 20 30 / 0.75); color: #fff;
+  opacity: 0; transition: opacity 0.2s; pointer-events: none;
+}
+.dock-item:hover span, .dock-item:focus-visible span { opacity: 1; }
+
+/* ---------- ウィンドウ（popover） ---------- */
+.window {
+  margin: auto; width: min(680px, calc(100vw - 32px)); max-height: min(720px, calc(100dvh - 200px));
+  border-radius: 20px; color: var(--text); overflow: hidden;
+  display: none; flex-direction: column;
+  transform-origin: 50% 120%;
+  transition: opacity 0.35s, transform 0.45s var(--ease), overlay 0.45s allow-discrete, display 0.45s allow-discrete;
+  opacity: 0; transform: translateY(40px) scale(0.6);
+}
+.window.wide { width: min(960px, calc(100vw - 32px)); }
+.window:popover-open { display: flex; opacity: 1; transform: none; }
+@starting-style { .window:popover-open { opacity: 0; transform: translateY(40px) scale(0.6); } }
+.window::backdrop { background: rgb(30 20 60 / 0.12); }
+
+.titlebar { display: flex; align-items: center; padding: 14px 18px; border-bottom: 1px solid rgb(255 255 255 / 0.4); }
+.titlebar h2 { flex: 1; text-align: center; font-size: 14px; font-weight: 500; margin-right: 52px; }
+.lights { display: flex; gap: 8px; }
+.light { width: 13px; height: 13px; border-radius: 50%; box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.2); }
+.red { background: #ff5f57; }
+.yellow { background: #febc2e; }
+.green { background: #28c840; }
+.red::after { content: "×"; display: block; font-size: 11px; line-height: 13px; color: #7a1712; opacity: 0; }
+.lights:hover .red::after { opacity: 1; }
+
+.body { padding: 28px clamp(20px, 5vw, 48px) 36px; overflow-y: auto; font-family: "Noto Sans JP", "Poppins", sans-serif; font-size: 15px; line-height: 1.8; }
+
+/* About: タイムライン */
+.timeline { list-style: none; border-left: 2px solid rgb(255 255 255 / 0.7); padding-left: 24px; }
+.timeline li { position: relative; padding-bottom: 20px; }
+.timeline li::before {
+  content: ""; position: absolute; left: -31px; top: 9px; width: 12px; height: 12px; border-radius: 50%;
+  background: linear-gradient(135deg, #7f8cff, #ff8fc8); box-shadow: 0 0 0 3px rgb(255 255 255 / 0.7);
+}
+.timeline time { display: block; font-family: "Poppins", sans-serif; font-weight: 600; font-size: 13px; opacity: 0.6; }
+
+/* Work: カード */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+.card {
+  text-align: left; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column;
+  transition: transform 0.35s var(--ease), box-shadow 0.35s;
+}
+.card:hover, .card:focus-visible { transform: translateY(-6px) rotate(-0.6deg); }
+.card img { width: 100%; height: 220px; object-fit: cover; object-position: top; }
+.card h3 { font-size: 17px; font-weight: 600; padding: 14px 16px 2px; }
+.card p { font-size: 13px; line-height: 1.7; padding: 0 16px 16px; opacity: 0.8; }
+
+/* Work 詳細 */
+.desc { margin-bottom: 8px; }
+.repo { font-size: 13px; opacity: 0.75; margin-bottom: 24px; }
+.shots { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
+.shots img { height: min(480px, 55dvh); border-radius: 18px; scroll-snap-align: center; box-shadow: 0 12px 30px -12px rgb(0 0 0 / 0.4); }
+
+/* Skill: チップ */
+.chips { list-style: none; display: flex; flex-wrap: wrap; gap: 12px; }
+.chips li { padding: 10px 20px; border-radius: 999px; font-family: "Poppins", sans-serif; font-weight: 500; }
+
+@media (max-width: 480px) {
+  .dock-item { width: 52px; height: 52px; }
+}
+/* タッチ端末はホバーできないのでラベルを常に出す */
+@media (hover: none) {
+  .dock-item { align-content: center; gap: 2px; }
+  .dock-item span { position: static; opacity: 1; background: none; color: inherit; padding: 0; font-size: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
+}
